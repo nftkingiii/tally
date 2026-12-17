@@ -72,6 +72,7 @@ export function reconcile(b: Bundle): Result {
   const inv = b.invoices[0];
   if (!inv || (inv.lines.length === 0 && inv.total === undefined && inv.subtotal === undefined)) {
     throw new HttpError(422, "incomplete_input", {
+      message: "Refused, not reconciled and not unreconciled: the request names an invoice but does not contain its figures, so there is nothing to compare. No result was produced.",
       missing: ["invoice lines or invoice total"],
       hint: "Tally reconciles only the figures written in the request. Send the invoice lines (A100 10 @ 5.00) or its total, not just its number.",
     });

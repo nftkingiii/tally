@@ -21,6 +21,12 @@ Checks: SKU or description pairing, quantity over ordered or over received, part
 header discounts, tax rate and tax rounding (header versus per-line), charges, subtotal and total, duplicate lines and
 invoices, currency mismatch (no conversion), ledger amount and missing or repeated postings.
 
+**Known risk.** The live intent describes its parameters only as "Invoice number or reference" and "Ledger or account", with
+no sample inputs published. A request that gives just an invoice number and a ledger name carries no figures, so Tally
+refuses it (`422 incomplete_input`, with a `message` saying nothing was compared) and returns no `reconciled` value.
+It will not answer `reconciled:false`, because that would claim a mismatch that was never checked. If the judge's
+requests are of that kind, they will score as refusals.
+
 `CONTRACT_OBLIGATION_AUDIT_GENERAL` is not served: its scored field is a compliance verdict, which needs a standard to
 judge a contract against. Extracting dates and amounts is possible deterministically, but a verdict from it would be a guess.
 

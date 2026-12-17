@@ -166,6 +166,8 @@ test("incomplete input is refused, never guessed", () => {
   const r = run({ invoice: "INV-5001", ledger: "AP" });
   assert.equal(r.status, 422);
   assert.equal(r.body.error, "incomplete_input");
+  assert.match(String(r.body.message), /nothing to compare/);
+  assert.equal(r.body.reconciled, undefined);
 });
 
 test("line items pair by description when there is no SKU, and an invoice line not on the order is flagged", () => {
