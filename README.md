@@ -1,0 +1,33 @@
+# Tally
+
+A Telegraph miner for `INVOICE_LEDGER_RECONCILE_GENERAL`. It does a deterministic three-way match (purchase order,
+goods receipt, invoice, plus an optional ledger posting) on the documents written in the request. It calls no outside
+service and never fills in a missing figure.
+
+The live intent has two string parameters, `invoice` and `ledger`, and one scored field, `reconciled` (bool);
+`discrepancy` and `explanation` are off-chain. Documents therefore travel inside those strings, as text tables or JSON.
+
+```
+PO-1001: A100 Widget 10 @ 5.00 | B200 Gadget 4 @ 12.50 | tax 10%
+GRN-77: A100 10 | B200 4
+INV-5001: A100 Widget 10 @ 5.00 | B200 Gadget 4 @ 12.50 | subtotal 100.00 | tax 10% 10.00 | total 110.00
+```
+
+`GET /reconcile?invoice=...&ledger=...` (or `POST` with a JSON body). Reply: `reconciled`, `discrepancy`, `explanation`,
+`exceptions[]` (code, document, line, item, expected, found, difference, message), plus `answer`, `confidence`, `reason`.
+Refusals are `422 incomplete_input` (what is missing) or `422 unreadable_*`, never a guess.
+
+Checks: SKU or description pairing, quantity over ordered or over received, partial receipts, unit price, line and
+header discounts, tax rate and tax rounding (header versus per-line), charges, subtotal and total, duplicate lines and
+invoices, currency mismatch (no conversion), ledger amount and missing or repeated postings.
+
+`CONTRACT_OBLIGATION_AUDIT_GENERAL` is not served: its scored field is a compliance verdict, which needs a standard to
+judge a contract against. Extracting dates and amounts is possible deterministically, but a verdict from it would be a guess.
+
+```
+npm install
+npm test
+npm run typecheck
+npm start
+```
+Tests use synthetic documents only.

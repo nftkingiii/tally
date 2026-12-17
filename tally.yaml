@@ -1,0 +1,104 @@
+version: "1"
+kind: miner
+# id is assigned at registration; not registered yet.
+slug: tally
+protocol: generic
+name: Tally Three-Way Invoice Reconciliation
+description: >
+  Deterministic three-way match of the purchase order, goods receipt and invoice written in the request, with an
+  optional ledger posting. Lines are paired by SKU or description; quantities, unit prices, discounts, tax, charges
+  and totals are computed in exact decimal arithmetic and compared to the currency's minor unit. Every exception is
+  listed with its document and line reference: quantity short or over, price change, discount or tax difference,
+  tax rounding, duplicate invoice, currency mismatch (never converted), partial receipt, ledger amount or missing
+  posting. No outside data is used and no missing figure is assumed: a request without the documents to compare
+  (for example an invoice number alone) is refused with the list of what is missing. Accepts plain-text tables
+  and JSON.
+base_url: https://tally.up.railway.app
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 0
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://tally.up.railway.app/health
+
+limitations:
+  - code: MAX_PARAM_LENGTH
+    message: every parameter must be at most 20000 characters
+    param: invoice
+    property: length
+    value_num: 20000
+    operator: lte
+  - code: DOCUMENTS_REQUIRED
+    message: The invoice parameter must carry the documents themselves (invoice lines or total, plus the purchase order, goods receipt or a ledger amount). A bare invoice number or ledger name cannot be reconciled and returns 422 incomplete_input.
+  - code: ONE_INVOICE
+    message: One invoice and one purchase order per request. A second copy of the invoice is reported as a duplicate; different invoices are refused.
+  - code: NO_CONVERSION
+    message: Documents in different currencies are reported as a currency mismatch. No exchange rate is applied.
+
+endpoints:
+  - path: /reconcile
+    external_path: /reconcile
+    method: GET
+    description: >
+      INVOICE_LEDGER_RECONCILE_GENERAL. Reconciles an invoice against its purchase order, goods receipt and ledger
+      posting, all supplied in the request, and answers whether they reconcile with the discrepancy amount and every
+      exception by line. Text form, one document per heading, items separated by newlines or "|":
+      "PO-1001: A100 Widget 10 @ 5.00 | tax 10%", "GRN-77: A100 10", "INV-5001: A100 Widget 10 @ 5.00 | total 55.00".
+      The ledger parameter carries the posting, "Ledger USD: INV-5001 posted 55.00". JSON documents are accepted in
+      the same parameters.
+    intents: [INVOICE_LEDGER_RECONCILE_GENERAL]
+    params:
+      query:
+        required:
+          - name: invoice
+            type: string
+            intents: ["*"]
+            description: "The documents to reconcile as text or JSON: the invoice (lines with SKU, quantity and unit price, or its total) together with its purchase order and goods receipt, each under its own heading such as 'PO-1001:', 'GRN-77:', 'INV-5001:'. An invoice number alone cannot be reconciled."
+        optional:
+          - name: ledger
+            type: string
+            intents: ["*"]
+            description: "The ledger posting to reconcile against, for example 'Ledger USD: INV-5001 posted 55.00', or an amount for the invoice. A ledger or account name alone is not a posting."
+          - name: purchase_order
+            type: string
+            intents: ["*"]
+            description: "Purchase order lines (SKU, quantity, unit price, tax rate) when sent apart from the invoice."
+          - name: goods_receipt
+            type: string
+            intents: ["*"]
+            description: "Goods receipt or delivery note lines (SKU and quantity received) when sent apart from the invoice."
+
+input_schema:
+  type: object
+  properties:
+    invoice:
+      type: string
+      description: Invoice, purchase order and goods receipt text or JSON.
+    ledger:
+      type: string
+      description: Ledger posting text or JSON.
+    purchase_order:
+      type: string
+    goods_receipt:
+      type: string
+
+semantics:
+  signal_mapping:
+    label_field: answer
+    confidence_field: confidence
+    reason_field: reason
+  supported_intents:
+    - INVOICE_LEDGER_RECONCILE_GENERAL
+
+intent_mapping:
+  INVOICE_LEDGER_RECONCILE_GENERAL:
+    endpoint: /reconcile
+    input:
+      invoice: { from: invoice, how: "Every document the request provides, as written: invoice lines or total, purchase order and goods receipt with their headings. Never shorten it to an invoice number." }
+      ledger: { from: ledger, how: "The ledger posting as written, with its amount if the request gives one." }
+    output:
+      reconciled: { path: reconciled }
+      discrepancy: { path: discrepancy }
+      explanation: { path: explanation }
