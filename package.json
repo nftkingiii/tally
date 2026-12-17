@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "tsx": "4.19.0"
+    "tsx": "4.23.16"
   },
   "devDependencies": {
     "@types/node": "22.7.0",
