@@ -21,6 +21,12 @@ Checks: SKU or description pairing, quantity over ordered or over received, part
 header discounts, tax rate and tax rounding (header versus per-line), charges, subtotal and total, duplicate lines and
 invoices, currency mismatch (no conversion), ledger amount and missing or repeated postings.
 
+**Free-form questions.** `question` (aliases `query`, `text`) takes the whole question, for example
+"Invoice INV-1001 for $5,000.00 against ledger entry showing $4,850.00" or "Invoice #A-77 total EUR 1,210 incl. 21% VAT;
+PO-55 approved 1,000 net". Structured or tabular `invoice`/`ledger` parameters are used first; if they lack figures the
+prose is read. Only figures written in the sentence are used; the one derivation is a VAT gross-up from a rate the
+sentence states. One figure, none, alternative amounts, or a VAT basis with no rate are refused with `422`.
+
 **Known risk.** The live intent describes its parameters only as "Invoice number or reference" and "Ledger or account", with
 no sample inputs published. A request that gives just an invoice number and a ledger name carries no figures, so Tally
 refuses it (`422 incomplete_input`, with a `message` saying nothing was compared) and returns no `reconciled` value.

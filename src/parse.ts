@@ -55,13 +55,13 @@ export interface Bundle {
 
 // ---------- shared lexical pieces ----------
 
-const CODES = new Set(
+export const CODES = new Set(
   "USD EUR GBP NGN JPY CNY CAD AUD NZD CHF SEK NOK DKK PLN CZK HUF INR ZAR KES GHS EGP MAD SGD HKD KRW TWD THB MYR IDR PHP VND AED SAR QAR KWD BHD OMR JOD ILS TRY BRL MXN ARS CLP COP PEN UYU RUB UAH XOF XAF".split(
     " ",
   ),
 );
-const SYMBOL_CODE: Record<string, string> = { "€": "EUR", "£": "GBP", "₦": "NGN", "₹": "INR" };
-const NUM = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+`;
+export const SYMBOL_CODE: Record<string, string> = { "€": "EUR", "£": "GBP", "₦": "NGN", "₹": "INR" };
+export const NUM = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+`;
 const SYM = String.raw`[$€£₦¥₹]`;
 const CODE = `(?-i:${[...CODES].join("|")})`;
 /** money: optional symbol or code before, number, optional code after. */

@@ -61,6 +61,18 @@ endpoints:
             type: string
             intents: ["*"]
             description: "The ledger posting to reconcile against, for example 'Ledger USD: INV-5001 posted 55.00', or an amount for the invoice. A ledger or account name alone is not a posting."
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The whole reconciliation question verbatim, with every figure it gives: the invoice and its amount, tax, currency and references, with the purchase order, goods receipt or ledger amount to reconcile against. Aliases: query, text."
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Alias of question."
+          - name: text
+            type: string
+            intents: ["*"]
+            description: "Alias of question."
           - name: purchase_order
             type: string
             intents: ["*"]
@@ -83,6 +95,13 @@ input_schema:
       type: string
     goods_receipt:
       type: string
+    question:
+      type: string
+      description: The full question with all figures, verbatim. Aliases query and text.
+    query:
+      type: string
+    text:
+      type: string
 
 semantics:
   signal_mapping:
@@ -98,6 +117,7 @@ intent_mapping:
     input:
       invoice: { from: invoice, how: "Every document the request provides, as written: invoice lines or total, purchase order and goods receipt with their headings. Never shorten it to an invoice number." }
       ledger: { from: ledger, how: "The ledger posting as written, with its amount if the request gives one." }
+      question: { from: question, how: "The whole question verbatim, with every amount, currency, tax rate, quantity and reference it states." }
     output:
       reconciled: { path: reconciled }
       discrepancy: { path: discrepancy }

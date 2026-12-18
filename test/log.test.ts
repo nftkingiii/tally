@@ -33,5 +33,5 @@ test("tally.yaml maps the intent to /reconcile and the signal fields to answer, 
   const m = y.intent_mapping.INVOICE_LEDGER_RECONCILE_GENERAL;
   assert.equal(m.endpoint, "/reconcile");
   assert.deepEqual(Object.keys(m.output), ["reconciled", "discrepancy", "explanation"]);
-  assert.deepEqual(Object.keys(m.input), ["invoice", "ledger"]);
+  assert.deepEqual(Object.keys(m.input), ["invoice", "ledger", "question"]);
 });
