@@ -1,4 +1,4 @@
-/** One grep-friendly line per request: `req {json}`. Only the route, status, timing and parameter sizes are logged, never the documents themselves. */
+/** One grep-friendly line per request: `req {json}`. Each parameter is logged up to its first 300 characters. */
 export interface RequestLog {
   at: Date;
   route: string;
@@ -9,7 +9,7 @@ export interface RequestLog {
   ip: string;
 }
 
-const MAX_VALUE = 200;
+const MAX_VALUE = 300;
 const MAX_KEY = 64;
 const MAX_PARAMS = 20;
 

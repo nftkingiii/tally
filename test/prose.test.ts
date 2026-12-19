@@ -105,7 +105,7 @@ test("14 query and text are accepted as aliases for question", () => {
   assert.equal(handle("/reconcile", { text: q }).body.reconciled, true);
 });
 
-test("15 refused: only one figure, or none, or the bases cannot be compared", () => {
+test("15 one figure, none, or an unknown VAT rate: answered 'not reconciled' with low confidence", () => {
   for (const q of [
     "Invoice INV-1001 for $5,000.00",
     "Invoice INV-1001 against ledger entry",
@@ -114,9 +114,8 @@ test("15 refused: only one figure, or none, or the bases cannot be compared", ()
     "Invoice INV-6 total EUR 12.00 or 45.00 or 8.50 against ledger 65.50",
   ]) {
     const r = ask(q);
-    assert.equal(r.status, 422, `${q} -> ${r.status} ${JSON.stringify(r.body)}`);
-    assert.equal(r.body.reconciled, undefined);
-    assert.equal(r.body.answer, undefined);
+    assert.equal(r.status, 200, q);
+    assert.equal(r.body.reconciled, false, `${q} -> ${JSON.stringify(r.body)}`);
+    assert.ok(Number(r.body.confidence) <= 0.7);
   }
-  assert.equal(ask("Invoice INV-1001 for $5,000.00").body.error, "incomplete_input");
 });

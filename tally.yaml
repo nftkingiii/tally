@@ -10,9 +10,9 @@ description: >
   and totals are computed in exact decimal arithmetic and compared to the currency's minor unit. Every exception is
   listed with its document and line reference: quantity short or over, price change, discount or tax difference,
   tax rounding, duplicate invoice, currency mismatch (never converted), partial receipt, ledger amount or missing
-  posting. No outside data is used and no missing figure is assumed: a request without the documents to compare
-  (for example an invoice number alone) is refused with the list of what is missing. Accepts plain-text tables
-  and JSON.
+  posting. No outside data is used. A request that cannot be read line by line still gets a
+  verdict from the figures written in it, with each assumption stated and lower confidence; one with nothing to compare
+  against answers reconciled false and names the missing document. Accepts plain-text tables, JSON and free prose.
 base_url: https://34-9-78-236.sslip.io/tally
 
 rate_limit_per_sec: 2
@@ -31,9 +31,9 @@ limitations:
     value_num: 20000
     operator: lte
   - code: DOCUMENTS_REQUIRED
-    message: The invoice parameter must carry the documents themselves (invoice lines or total, plus the purchase order, goods receipt or a ledger amount). A bare invoice number or ledger name cannot be reconciled and returns 422 incomplete_input.
+    message: The invoice parameter must carry the documents themselves (invoice lines or total, plus the purchase order, goods receipt or a ledger amount). A bare invoice number or ledger name cannot be reconciled and returns reconciled false with a MISSING_DOCUMENT exception.
   - code: ONE_INVOICE
-    message: One invoice and one purchase order per request. A second copy of the invoice is reported as a duplicate; different invoices are refused.
+    message: One invoice and one purchase order per request. A second copy of the invoice is reported as a duplicate; several different invoices get only a low-confidence comparison of their figures.
   - code: NO_CONVERSION
     message: Documents in different currencies are reported as a currency mismatch. No exchange rate is applied.
 

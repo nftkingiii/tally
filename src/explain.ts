@@ -11,6 +11,14 @@ export function explain(path: string, b: Body): { answer: string; confidence: nu
   const answer = b.reconciled
     ? `Reconciled: ${String(b.explanation).replace(/ Notes: .*$/, "")}`
     : `Not reconciled: ${n} exception${n === 1 ? "" : "s"}. ${list.map((e) => e.message).join(" ")}`.trim();
+  if (b.best_effort) {
+    const made = (b.assumptions as string[]).join(" ");
+    return {
+      answer,
+      confidence: Number(b.confidence_hint),
+      reason: `The documents could not be read line by line, so this is a ${String(b.match_type)} of the figures written in the request, using exact decimal arithmetic, no outside data and no exchange rate. ${made ? `Assumptions: ${made}` : "Amounts were paired by the words around them."}`,
+    };
+  }
   return {
     answer,
     // Arithmetic on the supplied figures is exact; confidence is lower only where the match rests on a

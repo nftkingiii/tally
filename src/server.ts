@@ -64,7 +64,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(code, { "content-type": "application/json" });
     res.end(JSON.stringify(body));
   };
-  // the log keeps parameter sizes only: the documents are never written to it
+  // inputs are synthetic invoice data: the first 300 characters of each are logged so requests can be debugged
   const logged = new URLSearchParams();
   try {
     if (req.method !== "GET" && req.method !== "POST") return send(405, { error: "method_not_allowed" });
@@ -80,10 +80,10 @@ const server = createServer(async (req, res) => {
       const text = await readBody(req);
       if (text === null) return send(413, { error: "body_too_large", max: MAX_BODY });
       const fromBody = paramsFromJson(text);
-      if (!fromBody) return send(400, { error: "invalid_json_body" });
-      params = { ...params, ...fromBody };
+      // a body that is not a JSON object is read as the question itself
+      params = { ...params, ...(fromBody ?? (text.trim() ? { question: text } : {})) };
     }
-    for (const [k, v] of Object.entries(params)) logged.set(k, `${v.length} chars`);
+    for (const [k, v] of Object.entries(params)) logged.set(k, v.slice(0, 300));
     const reply = handle(url.pathname, params);
     send(reply.status, reply.body);
   } catch {

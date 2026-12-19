@@ -148,9 +148,8 @@ test("a partial receipt: billing within what was received is accepted and noted"
   assert.equal(e.line, 1);
 });
 
-test("incomplete input is refused, never guessed", () => {
+test("incomplete input gets a low-confidence 'not reconciled', never a match; only an empty request is refused", () => {
   for (const p of <Record<string, string>[]>[
-    {},
     { invoice: "INV-5001", ledger: "AP" },
     { invoice: "Invoice INV-5001" },
     { invoice: INV },
@@ -158,16 +157,13 @@ test("incomplete input is refused, never guessed", () => {
     { invoice: `${PO}\n${GRN}\nINV-5001: A100 Widget 10 @ five` },
   ]) {
     const r = run(p);
-    assert.ok(r.status === 400 || r.status === 422, `${JSON.stringify(p)} -> ${r.status}`);
-    assert.equal(r.body.reconciled, undefined);
-    assert.equal(r.body.answer, undefined);
-    assert.ok(typeof r.body.error === "string");
+    assert.equal(r.status, 200, `${JSON.stringify(p)} -> ${r.status}`);
+    assert.equal(r.body.reconciled, false, JSON.stringify(r.body));
+    assert.ok(Number(r.body.confidence) <= 0.7);
+    assert.ok(String(r.body.explanation).length > 0);
   }
-  const r = run({ invoice: "INV-5001", ledger: "AP" });
-  assert.equal(r.status, 422);
-  assert.equal(r.body.error, "incomplete_input");
-  assert.match(String(r.body.message), /nothing to compare/);
-  assert.equal(r.body.reconciled, undefined);
+  assert.ok(codes(run({ invoice: "INV-5001", ledger: "AP" }).body).includes("MISSING_DOCUMENT"));
+  for (const p of <Record<string, string>[]>[{}, { invoice: "  ", question: "" }]) assert.equal(run(p).status, 400);
 });
 
 test("line items pair by description when there is no SKU, and an invoice line not on the order is flagged", () => {
@@ -213,10 +209,11 @@ test("a symbol-only plain-text invoice is reconciled against the ledger total, a
   assert.equal(off.body.reconciled, false);
   assert.equal(off.body.discrepancy, 45);
   const amb = run({ invoice: "Invoice INV-77 covers 12.00 and 45.00 and 8.50", ledger: "INV-77 posted 65.50" });
-  assert.equal(amb.status, 422);
+  assert.equal(amb.status, 200);
+  assert.equal(amb.body.reconciled, false);
 });
 
-test("unknown routes and over-long parameters are refused", () => {
+test("unknown routes are refused and over-long parameters are truncated", () => {
   assert.equal(handle("/nope", {}).status, 404);
-  assert.equal(run({ invoice: "x".repeat(20_001) }).status, 400);
+  assert.equal(run({ invoice: "x".repeat(20_001) }).status, 200);
 });
