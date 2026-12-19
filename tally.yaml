@@ -13,7 +13,7 @@ description: >
   posting. No outside data is used. A request that cannot be read line by line still gets a
   verdict from the figures written in it, with each assumption stated and lower confidence; one with nothing to compare
   against answers reconciled false and names the missing document. Accepts plain-text tables, JSON and free prose.
-base_url: https://34-9-78-236.sslip.io/tally
+base_url: https://tally-hub.up.railway.app
 
 rate_limit_per_sec: 2
 cache_ttl_sec: 0
@@ -21,7 +21,7 @@ circuit_threshold: 5
 circuit_cooldown_seconds: 30
 
 docs:
-  website: https://34-9-78-236.sslip.io/tally/health
+  website: https://tally-hub.up.railway.app/health
 
 limitations:
   - code: MAX_PARAM_LENGTH
