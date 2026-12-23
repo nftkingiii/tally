@@ -103,6 +103,51 @@ input_schema:
     text:
       type: string
 
+output_schema:
+  type: object
+  description: Fields depend on the endpoint called; a field that does not apply is left out.
+  properties:
+    reconciled:
+      type: boolean
+    discrepancy:
+      type: number
+    explanation:
+      type: string
+    currency:
+      description: string, or null when not available
+    invoice_ref:
+      type: string
+    match_type:
+      type: string
+    invoice_total:
+      description: string, or null when not available
+    expected_total:
+      description: string, or null when not available
+    exception_count:
+      type: number
+    exceptions:
+      type: array
+    notes:
+      type: array
+    documents:
+      type: object
+    input_form:
+      type: string
+    line_level:
+      type: boolean
+    answer:
+      type: string
+    confidence:
+      type: number
+    reason:
+      type: string
+    assumptions:
+      type: array
+    best_effort:
+      type: boolean
+    confidence_hint:
+      type: number
+
 semantics:
   signal_mapping:
     label_field: answer
