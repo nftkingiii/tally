@@ -25,7 +25,7 @@ interface Num {
 
 const CODE_ALT = [...CODES].join("|");
 const MNY = new RegExp(
-  String.raw`(?:([$€£₦¥₹])\s?|\b(${CODE_ALT})\s?)?(?<![\w\-/.])((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(?![\-/]\d|%|\d|\.\d)(?:\s?(${CODE_ALT})\b)?`,
+  String.raw`(?:([$€£₦¥₹])\s?|\b(${CODE_ALT})\s?)?(?<![\w\-/.])((?:\d{1,2}(?:,\d{2})+,\d{3}|\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(?![\-/]\d|%|\d|\.\d)(?:\s?(${CODE_ALT})\b)?`,
   "g",
 );
 const KW =
@@ -49,7 +49,7 @@ function numbers(text: string): Num[] {
     let kind: Num["kind"] = "total";
     if (/(?:vat|tax|gst)\s*(?:of|amount|:|=)?\s*$/i.test(before)) kind = "tax";
     else if (!sym && !code && (UNITS.test(after) || /^\s*(?:x\b|×|@|at\s+(?:[$€£₦¥₹]|\d))/i.test(after))) kind = "qty";
-    else if (/(?:@|\bat|unit price(?: of)?|price of)\s*$/i.test(before) || /^\s*(?:each\b|per\b|a unit\b|\/\s*unit)/i.test(after)) kind = "unit";
+    else if (/(?:@|\bat|\bx|×|unit price(?: of)?|price of)\s*$/i.test(before) || /^\s*(?:each\b|per\b|a unit\b|\/\s*unit)/i.test(after)) kind = "unit";
     else if (!marked && !labelled) kind = "weak";
     if (kind === "weak" && /^(?:19|20)\d\d$/.test(raw!)) continue;
     out.push({ value, code, symbol: sym, kind, labelled });
@@ -58,6 +58,7 @@ function numbers(text: string): Num[] {
 }
 
 interface Figure {
+  net?: boolean;
   nums: Num[];
   ref?: string;
   mentioned: boolean;
@@ -95,6 +96,7 @@ function gather(fields: Record<string, string>): Record<Role, Figure> {
       const ref = /\b(?:INV|PO|GRN|BILL)[-#/]?[A-Z]*[-#/]?\d[\w\-/]*/i.exec(p.text)?.[0];
       if (ref && (p.role !== "led" || /^inv/i.test(ref))) figs[p.role === "led" ? "inv" : p.role].ref ??= ref;
       figs[p.role].mentioned = true;
+      if (/\b(?:net|excl\w*|before\s+(?:vat|tax|gst)|ex[- ](?:vat|tax|gst))\b/i.test(p.text)) figs[p.role].net = true;
       return { role: p.role, nums: numbers(p.text.replace(REFS, (m) => " ".repeat(m.length))) };
     });
     // "5,000 does not match the 4,850 in the ledger": a role word with no figure takes the last one before it
@@ -116,6 +118,7 @@ interface Picked {
   unit?: Dec;
   code?: string;
   symbol?: string;
+  computed?: boolean;
 }
 
 function pick(role: Role, f: Figure, assumptions: string[]): Picked {
@@ -134,6 +137,7 @@ function pick(role: Role, f: Figure, assumptions: string[]): Picked {
   } else if (role !== "rec" && p.unit) {
     if (p.qty) {
       p.total = p.qty.mul(p.unit);
+      p.computed = true;
       assumptions.push(`The ${ROLE_NAME[role]} total was computed as ${p.qty} × ${p.unit} = ${p.total}.`);
     } else p.total = p.unit;
   }
@@ -146,6 +150,15 @@ export function bestEffort(fields: Record<string, string>): BestResult {
   const picked = { inv: pick("inv", figs.inv, assumptions), po: pick("po", figs.po, assumptions), led: pick("led", figs.led, assumptions), rec: pick("rec", figs.rec, assumptions) };
   const { inv, po, led, rec } = picked;
   const everything = Object.values(fields).join(" ");
+  const worked: string[] = [];
+  const rate0 = /(\d+(?:\.\d+)?)\s*%\s*(?:vat|tax|gst)/i.exec(everything)?.[1] ?? /(?:vat|tax|gst)\s*(?:@|at|of)?\s*(\d+(?:\.\d+)?)\s*%/i.exec(everything)?.[1];
+  if (inv.computed && inv.total && rate0 && inv.qty && inv.unit) {
+    const dp0 = minorUnits(inv.code);
+    const sub = inv.total;
+    const tax = sub.pct(Dec.parse(rate0)).round(dp0);
+    inv.total = sub.add(tax).round(dp0);
+    worked.push(`Subtotal ${inv.qty} × ${inv.unit} = ${sub.toFixed(dp0)}; tax ${rate0}% = ${tax.toFixed(dp0)}; invoice total ${inv.total.toFixed(dp0)}.`);
+  }
   const rate = /(\d+(?:\.\d+)?)\s*%\s*(?:vat|tax|gst)/i.exec(everything)?.[1] ?? /(?:vat|tax|gst)\s*(?:@|at|of)?\s*(\d+(?:\.\d+)?)\s*%/i.exec(everything)?.[1];
 
   if (!inv.total) {
@@ -180,7 +193,7 @@ export function bestEffort(fields: Record<string, string>): BestResult {
   if (inv.total && codes.length <= 1) {
     for (const r of counters) {
       let other = picked[r].total!;
-      if (rate && !other.eq(inv.total)) {
+      if (rate && figs[r].net && !other.eq(inv.total)) {
         const grossed = other.add(other.pct(Dec.parse(rate))).round(dp);
         if (grossed.eq(inv.total)) {
           assumptions.push(`The ${ROLE_NAME[r]} amount ${other} was read as net of the ${rate}% VAT; with it, it equals the invoice total.`);
@@ -214,7 +227,12 @@ export function bestEffort(fields: Record<string, string>): BestResult {
   // with nothing to compare, the whole invoice amount is what remains unreconciled
   if (discrepancy === undefined && codes.length <= 1) discrepancy = inv.total ?? Dec.ZERO;
   const name = figs.inv.ref ? `Invoice ${figs.inv.ref}` : "The invoice";
-  const explanation = (reconciled ? `${name} (${amt(inv.total!)}) agrees with the ${counters.map((r) => ROLE_NAME[r]).join(" and ")}.` : `${name} does not reconcile. ${ex.map((e) => e.message).join(" ")}`) + (assumptions.length ? ` Assumptions: ${assumptions.join(" ")}` : "");
+  const dir = /ledger\s+minus\s+invoice/i.test(everything) ? "ledger-invoice" : /invoice\s+minus\s+ledger/i.test(everything) ? "invoice-ledger" : "";
+  if (dir === "ledger-invoice" && discrepancy && counters[0] === "led") {
+    discrepancy = discrepancy.neg();
+    worked.push("Discrepancy is ledger minus invoice, as the request specifies.");
+  } else if (dir === "invoice-ledger") worked.push("Discrepancy is invoice minus ledger, as the request specifies.");
+  const explanation = (worked.length ? worked.join(" ") + " " : "") + (reconciled ? `${name} (${amt(inv.total!)}) agrees with the ${counters.map((r) => ROLE_NAME[r]).join(" and ")}.` : `${name} does not reconcile. ${ex.map((e) => e.message).join(" ")}`) + (assumptions.length ? ` Assumptions: ${assumptions.join(" ")}` : "");
   return {
     reconciled,
     discrepancy: discrepancy ? Number(discrepancy.toFixed(Math.max(dp, Math.min(discrepancy.s, 6)))) : null,

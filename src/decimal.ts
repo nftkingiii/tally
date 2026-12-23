@@ -12,7 +12,7 @@ export class Dec {
   /** Accepts "1234", "-3.5", "1,234.50" (comma thousands groups). Anything else is refused. */
   static parse(raw: string | number, field = "number"): Dec {
     const text = typeof raw === "number" ? numberText(raw, field) : raw.trim();
-    const m = /^([+-]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?$/.exec(text) ?? /^([+-]?)()\.(\d+)$/.exec(text);
+    const m = /^([+-]?)(\d{1,2}(?:,\d{2})+,\d{3}|\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?$/.exec(text) ?? /^([+-]?)()\.(\d+)$/.exec(text);
     if (!m) throw new HttpError(422, "unreadable_number", { field, value: text.slice(0, 40) });
     const int = (m[2] ?? "").replace(/,/g, "") || "0";
     const frac = m[3] ?? "";

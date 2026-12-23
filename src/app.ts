@@ -1,4 +1,5 @@
 import { bestEffort } from "./besteffort.ts";
+import { special } from "./special.ts";
 import { HttpError, type Reply } from "./core.ts";
 import { explain } from "./explain.ts";
 import { reconcile } from "./match.ts";
@@ -15,7 +16,7 @@ type Route = (p: Params) => Record<string, unknown>;
 const FIELDS = ["invoice", "ledger", "purchase_order", "goods_receipt", "question", "query", "text", "po", "receipt"] as const;
 
 /** Phrasings the strict prose reader does not model: payments, and unit prices on unnamed goods. */
-const LOOSE = /\b(?:paid|pays|payment(?!\s+terms)|bills|billed|charged|charges|bank statement|remittance)\b|\b\d[\d,]*\s*(?:units?|items?|pieces|pcs)?\s*(?:at|@)\s*(?:[$€£₦¥₹]|[A-Z]{3}\s)?\d/i;
+const LOOSE = /\b(?:paid|pays|payment(?!\s+terms)|bills|billed|charged|charges|bank statement|remittance)\b|\bqty\s*\d+\s*(?:x|×)\s*[$€£]?\s*\d|\b\d+\s*(?:x|×)\s*[$€£]\s*\d|\b\d[\d,]*\s*(?:units?|items?|pieces|pcs)?\s*(?:at|@)\s*(?:[$€£₦¥₹]|[A-Z]{3}\s)?\d/i;
 
 /** Every document the request carries, in one text block per parameter. `purchase_order` and `goods_receipt`
  *  are optional extras that fold into the invoice text under their own heading. */
@@ -55,6 +56,8 @@ function answer(p: Params): Body {
   const all = [...new Set(Object.values(fields).filter(Boolean))].join("\n");
   if (!all) throw new HttpError(400, "missing_parameter", { required: ["invoice or question"] });
   const bare = fields.invoice && fields.invoice.length <= 40 && !/\s/.test(fields.invoice) ? fields.invoice : undefined;
+  const sp = special(fields);
+  if (sp) return sp;
   const loose = LOOSE.test(all) && !looksStructured(all);
   const attempts: (() => Body)[] = [];
   if (!loose) {

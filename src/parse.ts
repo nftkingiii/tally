@@ -399,7 +399,7 @@ function readText(text: string, defaultKind: Kind | "ledger", invoiceRefs: Set<s
 
 // ---------- free text ("Invoice INV-7 for $500.00") ----------
 
-const FREE_MONEY = String.raw`(?:(${SYM})\s?|\b(${CODE})\s)?(?<![\w\-/.])((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(?![\w\-/%]|\.\d)(?:\s?(${CODE})\b)?`;
+const FREE_MONEY = String.raw`(?:(${SYM})\s?|\b(${CODE})\s)?(?<![\w\-/.])((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(?:\s?(${CODE})\b)?(?![\w\-/%]|\.\d)`;
 const REF_RX = /\b((?:INV|BILL)[-#/]?(?=[\w\-/]*\d)[A-Z0-9][\w\-/]*)|\b(?:invoice|bill)\s+(?:no\.?\s*|number\s*|#\s*)?([A-Z0-9]*\d[\w\-/]*)/gi;
 
 interface Found {

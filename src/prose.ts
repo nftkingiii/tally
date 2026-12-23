@@ -36,7 +36,7 @@ interface Fig {
 
 const CODE_ALT = [...CODES].join("|");
 const MNY = new RegExp(
-  String.raw`(?:([$€£₦¥₹])\s?|\b(${CODE_ALT})\s)?(?<![\w\-/.])((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(?![\w\-/%]|\.\d)(?:\s?\b(${CODE_ALT})\b)?`,
+  String.raw`(?:([$€£₦¥₹])\s?|\b(${CODE_ALT})\s)?(?<![\w\-/.])((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(?:\s?(${CODE_ALT})\b)?(?![\w\-/%]|\.\d)`,
   "g",
 );
 const KW =
